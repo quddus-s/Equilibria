@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Equilibria — Mood &amp; Habit Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      font-family: 'Lexend', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-display {
+      font-family: 'Lexend', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    /* Obsidian Carbon / Slate (Dark) */
+    .theme-obsidian {
+      --bg-outer: #07080b;
+      --bg-canvas: #0d0f12;
+      --bg-surface: #14171e;
+      --bg-elevated: #1b1f29;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f2f4f7;
+      --text-secondary: #98a0ad;
+      --text-muted: #5f6775;
+      --sage: #7bb39b;
+      --sage-soft: rgba(123, 179, 155, 0.16);
+      --terracotta: #d98268;
+      --terracotta-soft: rgba(217, 130, 104, 0.16);
+      --lavender: #a698d9;
+      --lavender-soft: rgba(166, 152, 217, 0.16);
+      --ocean: #7aaac9;
+      --ocean-soft: rgba(122, 170, 201, 0.16);
+      --pill-bg: rgba(20, 23, 30, 0.9);
+    }
+
+    /* Warm Alabaster (Light) */
+    .theme-alabaster {
+      --bg-outer: #e7e2d8;
+      --bg-canvas: #f7f4ee;
+      --bg-surface: #fdfcf9;
+      --bg-elevated: #f0ece3;
+      --border-hairline: rgba(28, 30, 33, 0.08);
+      --border-strong: rgba(28, 30, 33, 0.18);
+      --text-primary: #1a1c1f;
+      --text-secondary: #5c6169;
+      --text-muted: #91969e;
+      --sage: #3e755e;
+      --sage-soft: rgba(62, 117, 94, 0.14);
+      --terracotta: #b8563a;
+      --terracotta-soft: rgba(184, 86, 58, 0.14);
+      --lavender: #6856a3;
+      --lavender-soft: rgba(104, 86, 163, 0.14);
+      --ocean: #356787;
+      --ocean-soft: rgba(53, 103, 135, 0.14);
+      --pill-bg: rgba(253, 252, 249, 0.92);
+    }
+
+    body {
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      background-color: var(--bg-canvas);
+      border-color: var(--border-hairline);
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .elevated-chip {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .floating-nav {
+      background-color: var(--pill-bg);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(16px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .mood-pad-bg {
+      background:
+        radial-gradient(circle at 82% 18%, var(--sage-soft), transparent 46%),
+        radial-gradient(circle at 18% 18%, var(--terracotta-soft), transparent 46%),
+        radial-gradient(circle at 82% 82%, var(--ocean-soft), transparent 46%),
+        radial-gradient(circle at 18% 82%, var(--lavender-soft), transparent 46%),
+        var(--bg-elevated);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="theme-obsidian min-h-screen flex flex-col items-center justify-center sm:py-6 px-0 sm:px-4 antialiased">
+
+  <!-- Mobile App Viewport Shell -->
+  <div class="app-shell w-full sm:max-w-[420px] min-h-screen sm:min-h-[780px] sm:max-h-[860px] sm:rounded-[2.4rem] sm:border sm:shadow-2xl relative flex flex-col overflow-hidden">
+
+    <!-- PIN Lock Screen Overlay (Hidden-Digit 4-Pin) -->
+    <div id="pinLockOverlay" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-between px-6 py-12" style="background-color: var(--bg-canvas);">
+      <div class="text-center mt-6">
+        <div class="text-[11px] uppercase tracking-[0.2em] font-medium" style="color: var(--text-muted);">Equilibria</div>
+        <h2 id="pinLockTitle" class="font-display text-xl mt-2" style="color: var(--text-primary);">Masukkan PIN</h2>
+        <p id="pinLockSubtitle" class="text-xs mt-1" style="color: var(--text-secondary);">4 digit kunci lokal perangkat</p>
+      </div>
+
+      <!-- 4 Hidden Dots -->
+      <div class="flex items-center gap-4 my-6" aria-label="Indikator PIN">
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border transition-all" style="border-color: var(--border-strong);"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border transition-all" style="border-color: var(--border-strong);"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border transition-all" style="border-color: var(--border-strong);"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border transition-all" style="border-color: var(--border-strong);"></span>
+      </div>
+
+      <!-- Keypad -->
+      <div class="w-full max-w-[260px] grid grid-cols-3 gap-3.5 mb-4">
+        <button type="button" data-pin="1" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">1</button>
+        <button type="button" data-pin="2" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">2</button>
+        <button type="button" data-pin="3" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">3</button>
+        <button type="button" data-pin="4" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">4</button>
+        <button type="button" data-pin="5" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">5</button>
+        <button type="button" data-pin="6" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">6</button>
+        <button type="button" data-pin="7" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">7</button>
+        <button type="button" data-pin="8" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">8</button>
+        <button type="button" data-pin="9" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">9</button>
+        <button id="pinCancelBtn" type="button" class="h-14 rounded-2xl text-xs font-medium transition-opacity" style="color: var(--text-muted);">Batal</button>
+        <button type="button" data-pin="0" class="pin-key elevated-chip h-14 rounded-2xl text-lg font-medium active:scale-95 transition-transform">0</button>
+        <button id="pinBackspaceBtn" type="button" class="h-14 rounded-2xl text-xs font-medium flex items-center justify-center active:scale-95 transition-transform" style="color: var(--text-secondary);">Hapus</button>
+      </div>
+    </div>
+
+    <!-- Minimal Top Bar -->
+    <header class="px-5 pt-5 pb-3 flex items-center justify-between shrink-0">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] uppercase tracking-[0.16em] font-medium" style="color: var(--text-muted);">Equilibria</span>
+          <span id="offlineBadge" class="hidden text-[9px] px-1.5 py-0.5 rounded-full font-mono-num" style="background-color: var(--terracotta-soft); color: var(--terracotta);">Offline</span>
+        </div>
+        <h1 id="headerTitle" class="font-display text-xl leading-tight tracking-tight mt-0.5" style="color: var(--text-primary);">Hari Ini</h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Lock Now (visible when PIN active) -->
+        <button id="lockNowBtn" type="button" title="Kunci Aplikasi" class="hidden elevated-chip w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-95" style="color: var(--text-secondary);">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" type="button" title="Ganti Tema" class="elevated-chip w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-95" style="color: var(--text-secondary);">
+          <svg id="themeIconMoon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg id="themeIconSun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <!-- Settings / PIN / Backup / Gemini Key -->
+        <button id="settingsBtn" type="button" title="Pengaturan" class="elevated-chip w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-95" style="color: var(--text-secondary);">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main id="mainContent" class="flex-1 overflow-y-auto no-scrollbar px-5 pb-28 space-y-5"></main>
+
+    <!-- Floating Bottom Pill Navigation -->
+    <div class="absolute bottom-5 left-0 right-0 px-5 flex items-center justify-center pointer-events-none z-20">
+      <nav class="floating-nav pointer-events-auto flex items-center gap-1 p-1.5 rounded-full shadow-xl">
+        <button id="navToday" type="button" class="nav-tab px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+          <span>Hari Ini</span>
+        </button>
+        <button id="navCalendar" type="button" class="nav-tab px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Kalender</span>
+        </button>
+        <button id="navInsights" type="button" class="nav-tab px-4 py-2 rounded-full text-xs font-medium transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+          <span>Wawasan</span>
+        </button>
+        <div class="w-px h-5 mx-0.5" style="background-color: var(--border-hairline);"></div>
+        <button id="quickCheckinBtn" type="button" title="Catat Mood &amp; Tidur" class="w-9 h-9 rounded-full flex items-center justify-center transition-transform active:scale-95" style="background-color: var(--sage); color: #0d0f12;">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Sheet Modal: Mood & Sleep Check-in -->
+    <div id="checkinModal" class="hidden absolute inset-0 z-30 flex flex-col justify-end" style="background-color: rgba(0,0,0,0.58); backdrop-filter: blur(4px);">
+      <div class="surface-card rounded-t-[2rem] p-5 pb-7 max-h-[92%] overflow-y-auto no-scrollbar animate-view">
+        <div class="w-10 h-1 rounded-full mx-auto mb-4" style="background-color: var(--border-strong);"></div>
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display text-xl" style="color: var(--text-primary);">Check-in Kondisi</h2>
+            <p class="text-xs" style="color: var(--text-secondary);">Geser titik emosi, pilih label, dan catat jam tidur</p>
+          </div>
+          <button id="closeCheckinModal" type="button" class="elevated-chip px-3 py-1.5 rounded-full text-xs" style="color: var(--text-secondary);">Tutup</button>
+        </div>
+
+        <!-- Custom Check-in Date & Time -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div>
+            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">Tanggal Check-in</label>
+            <input id="checkinDateInput" type="date" class="w-full rounded-xl px-2.5 py-1.5 text-xs font-mono-num bg-transparent border" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+          </div>
+          <div>
+            <label class="block text-[10px] mb-1" style="color: var(--text-muted);">Jam Check-in</label>
+            <input id="checkinTimeInput" type="time" class="w-full rounded-xl px-2.5 py-1.5 text-xs font-mono-num bg-transparent border" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+          </div>
+        </div>
+
+        <!-- Gridless 2-Axis Mood Pad -->
+        <div id="moodPad" class="mood-pad-bg relative w-full h-44 rounded-2xl border cursor-crosshair select-none overflow-hidden touch-none mb-3" style="border-color: var(--border-hairline);">
+          <span class="absolute top-2.5 left-3 text-[10px] font-medium tracking-wide" style="color: var(--terracotta);">Tegang / Cemas</span>
+          <span class="absolute top-2.5 right-3 text-[10px] font-medium tracking-wide" style="color: var(--sage);">Bersemangat</span>
+          <span class="absolute bottom-2.5 left-3 text-[10px] font-medium tracking-wide" style="color: var(--lavender);">Lelah / Murung</span>
+          <span class="absolute bottom-2.5 right-3 text-[10px] font-medium tracking-wide" style="color: var(--ocean);">Tenang &amp; Puas</span>
+
+          <div class="absolute left-1/2 top-4 bottom-4 w-px" style="background-color: var(--border-hairline);"></div>
+          <div class="absolute top-1/2 left-4 right-4 h-px" style="background-color: var(--border-hairline);"></div>
+
+          <div id="moodDot" class="absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full shadow-lg" style="left: 68%; top: 62%; background-color: var(--text-primary); border: 3px solid var(--sage);"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs mb-2.5">
+          <span style="color: var(--text-secondary);">Koordinat: <span id="moodCoordText" class="font-mono-num font-medium" style="color: var(--text-primary);">V +1.1 · A -0.7</span></span>
+          <span id="selectedEmotionLabel" class="font-medium" style="color: var(--sage);">Tenang</span>
+        </div>
+
+        <div id="emotionChipContainer" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+
+        <!-- Add custom emotion word -->
+        <div class="flex items-center gap-1.5 mb-4">
+          <input id="customEmotionInput" type="text" placeholder="Tambah kata emosi sendiri..." class="flex-1 rounded-xl px-3 py-1.5 text-xs bg-transparent border focus:outline-none" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+          <button id="addCustomEmotionBtn" type="button" class="elevated-chip px-3 py-1.5 rounded-xl text-xs font-medium" style="color: var(--text-primary);">+ Kata</button>
+        </div>
+
+        <!-- Sleep Duration Input -->
+        <div class="elevated-chip rounded-2xl p-3.5 mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium" style="color: var(--text-primary);">Jam Tidur</span>
+            <span id="sleepDurationBadge" class="font-mono-num text-xs font-medium" style="color: var(--ocean);">7j 30m</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] mb-1" style="color: var(--text-muted);">Mulai Tidur</label>
+              <input id="sleepStartInput" type="time" value="23:00" class="w-full rounded-xl px-2.5 py-1.5 text-xs font-mono-num bg-transparent border" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+            </div>
+            <div>
+              <label class="block text-[10px] mb-1" style="color: var(--text-muted);">Bangun</label>
+              <input id="sleepEndInput" type="time" value="06:30" class="w-full rounded-xl px-2.5 py-1.5 text-xs font-mono-num bg-transparent border" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Short Note -->
+        <div class="mb-4">
+          <input id="checkinNoteInput" type="text" placeholder="Catatan singkat (opsional)..." class="w-full rounded-xl px-3.5 py-2 text-xs bg-transparent border focus:outline-none" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+        </div>
+
+        <button id="saveCheckinBtn" type="button" class="w-full py-3 rounded-2xl text-sm font-medium transition-opacity hover:opacity-90" style="background-color: var(--sage); color: #0d0f12;">
+          Simpan Check-in
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet Modal: Add / Edit Habit -->
+    <div id="habitModal" class="hidden absolute inset-0 z-30 flex flex-col justify-end" style="background-color: rgba(0,0,0,0.58); backdrop-filter: blur(4px);">
+      <div class="surface-card rounded-t-[2rem] p-5 pb-7 animate-view">
+        <div class="w-10 h-1 rounded-full mx-auto mb-4" style="background-color: var(--border-strong);"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="habitModalTitle" class="font-display text-xl" style="color: var(--text-primary);">Habit Baru</h2>
+          <button id="closeHabitModal" type="button" class="elevated-chip px-3 py-1.5 rounded-full text-xs" style="color: var(--text-secondary);">Batal</button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs mb-1.5" style="color: var(--text-secondary);">Nama Habit</label>
+            <input id="habitNameInput" type="text" placeholder="Misal: Minum Kreatin 5g" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-transparent border focus:outline-none" style="border-color: var(--border-strong); color: var(--text-primary);" />
+          </div>
+
+          <div>
+            <label class="block text-xs mb-1.5" style="color: var(--text-secondary);">Kategori</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="typeGoodBtn" type="button" class="py-2.5 rounded-xl text-xs font-medium border transition-all">Good Habit</button>
+              <button id="typeBadBtn" type="button" class="py-2.5 rounded-xl text-xs font-medium border transition-all">Bad Habit</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs mb-1.5" style="color: var(--text-secondary);">Frekuensi</label>
+            <select id="habitFreqSelect" class="w-full rounded-xl px-3.5 py-2.5 text-sm bg-transparent border focus:outline-none" style="border-color: var(--border-strong); color: var(--text-primary);">
+              <option value="Harian" class="text-slate-900">Setiap hari</option>
+              <option value="Tiap 2 hari" class="text-slate-900">Setiap 2 hari</option>
+              <option value="Tiap 3 hari" class="text-slate-900">Setiap 3 hari</option>
+              <option value="3x / minggu" class="text-slate-900">3x seminggu</option>
+              <option value="2x / minggu" class="text-slate-900">2x seminggu</option>
+            </select>
+          </div>
+
+          <div class="flex gap-2 pt-2">
+            <button id="deleteHabitBtn" type="button" class="hidden px-4 py-3 rounded-2xl text-xs font-medium border transition-colors" style="border-color: var(--terracotta); color: var(--terracotta);">Hapus</button>
+            <button id="saveHabitBtn" type="button" class="flex-1 py-3 rounded-2xl text-sm font-medium transition-opacity hover:opacity-90" style="background-color: var(--text-primary); color: var(--bg-canvas);">Simpan Habit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal (Monolith-Style: PIN, Gemini API Key, JSON/CSV Backup, Reset) -->
+    <div id="settingsModal" class="hidden absolute inset-0 z-30 flex flex-col justify-end" style="background-color: rgba(0,0,0,0.58); backdrop-filter: blur(4px);">
+      <div class="surface-card rounded-t-[2rem] p-5 pb-7 max-h-[90%] overflow-y-auto no-scrollbar animate-view">
+        <div class="w-10 h-1 rounded-full mx-auto mb-4" style="background-color: var(--border-strong);"></div>
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display text-xl" style="color: var(--text-primary);">Setelan &amp; Data Lokal</h2>
+            <p class="text-[11px]" style="color: var(--text-muted);">Offline-first · Tersimpan penuh di perangkatmu</p>
+          </div>
+          <button id="closeSettingsModal" type="button" class="elevated-chip px-3 py-1.5 rounded-full text-xs" style="color: var(--text-secondary);">Tutup</button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <!-- Gemini API Key Integration -->
+          <div class="elevated-chip rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="font-medium" style="color: var(--text-primary);">Integrasi AI (Gemini API Key)</div>
+              <span id="geminiKeyStatus" class="text-[10px] font-mono-num px-2 py-0.5 rounded-full" style="background-color: var(--bg-surface); color: var(--text-muted);">Mode Lokal</span>
+            </div>
+            <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
+              Opsional. Simpan API Key Gemini lokal di browser untuk analisis interaktif mendalam di tab Wawasan. Kosongkan untuk tetap memakai analisis lokal offline.
+            </p>
+            <div class="flex items-center gap-2">
+              <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." class="flex-1 rounded-xl px-3 py-2 text-xs font-mono-num bg-transparent border focus:outline-none" style="border-color: var(--border-strong); color: var(--text-primary);" />
+              <button id="saveGeminiKeyBtn" type="button" class="px-3 py-2 rounded-xl font-medium shrink-0" style="background-color: var(--lavender); color: #0d0f12;">Simpan</button>
+            </div>
+          </div>
+
+          <!-- 4-Digit PIN Security -->
+          <div class="elevated-chip rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-medium" style="color: var(--text-primary);">Kunci PIN 4-Digit</div>
+              <div id="pinStatusSub" class="text-[11px] mt-0.5" style="color: var(--text-muted);">Belum aktif · Lindungi akses catatanmu</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="setupPinBtn" type="button" class="px-3 py-1.5 rounded-full font-medium" style="background-color: var(--sage-soft); color: var(--sage);">Atur PIN</button>
+              <button id="disablePinBtn" type="button" class="hidden px-2.5 py-1.5 rounded-full font-medium" style="background-color: var(--terracotta-soft); color: var(--terracotta);">Matikan</button>
+            </div>
+          </div>
+
+          <!-- Backup & Portability (JSON + CSV) -->
+          <div class="elevated-chip rounded-2xl p-3.5 space-y-2.5">
+            <div class="font-medium" style="color: var(--text-primary);">Cadangan &amp; Portabilitas Data</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="exportJsonBtn" type="button" class="py-2 px-3 rounded-xl font-medium text-center border transition-colors" style="border-color: var(--border-strong); color: var(--text-primary);">Ekspor JSON</button>
+              <button id="importJsonTriggerBtn" type="button" class="py-2 px-3 rounded-xl font-medium text-center border transition-colors" style="border-color: var(--border-strong); color: var(--text-primary);">Impor JSON</button>
+            </div>
+            <button id="exportCsvBtn" type="button" class="w-full py-2 px-3 rounded-xl font-medium text-center transition-colors" style="background-color: var(--ocean-soft); color: var(--ocean);">Ekspor CSV (Spreadsheet)</button>
+            <input id="importJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+
+          <!-- Purge / Reset -->
+          <div class="elevated-chip rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-medium" style="color: var(--terracotta);">Reset Semua Data Lokal</div>
+              <div class="text-[11px] mt-0.5" style="color: var(--text-muted);">Hapus riwayat mood, habit, dan API key</div>
+            </div>
+            <button id="openResetConfirmBtn" type="button" class="px-3 py-1.5 rounded-full font-medium shrink-0" style="background-color: var(--terracotta-soft); color: var(--terracotta);">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-App Confirmation Modal (Zero window.confirm) -->
+    <div id="confirmResetModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-6" style="background-color: rgba(0,0,0,0.68); backdrop-filter: blur(4px);">
+      <div class="surface-card w-full max-w-[320px] rounded-3xl p-5 space-y-4 animate-view">
+        <div>
+          <h3 class="font-display text-lg" style="color: var(--text-primary);">Hapus Semua Data?</h3>
+          <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-secondary);">Seluruh catatan mood, habit, dan setelan lokal akan dikembalikan ke awal. Pastikan kamu sudah Ekspor JSON bila perlu.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="cancelResetBtn" type="button" class="elevated-chip py-2.5 rounded-xl text-xs font-medium" style="color: var(--text-secondary);">Batal</button>
+          <button id="confirmResetBtn" type="button" class="py-2.5 rounded-xl text-xs font-medium" style="background-color: var(--terracotta); color: #0d0f12;">Ya, Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-App Subtle Toast -->
+    <div id="toastBanner" class="hidden absolute top-16 left-5 right-5 z-50 px-4 py-2.5 rounded-2xl text-xs font-medium text-center shadow-lg transition-all" style="background-color: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text-primary);"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'equilibria_monolith_v1';
+
+    const DEFAULT_EMOTIONS = {
+      q1: ['Bersemangat', 'Fokus', 'Optimis', 'Tertantang', 'Penuh Energi', 'Antusias', 'Terinspirasi', 'Percaya Diri', 'Produktif', 'Gembira'],
+      q2: ['Tegang', 'Cemas', 'Kewalahan', 'Gelisah', 'Tergesa-gesa', 'Frustrasi', 'Kesal', 'Tertekan', 'Panik', 'Waspada'],
+      q3: ['Lelah', 'Murung', 'Kosong', 'Mengantuk', 'Lesu', 'Bosan', 'Burnout', 'Jenuh', 'Terisolasi', 'Hampa'],
+      q4: ['Tenang', 'Puas', 'Stabil', 'Lega', 'Bersyukur', 'Damai', 'Santai', 'Seimbang', 'Nyaman', 'Reflektif']
+    };
+
+    const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const DAY_NAMES = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
+    function toIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function offsetIsoDate(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return toIsoDate(d);
+    }
+
+    function buildDefaultState() {
+      return {
+        theme: 'obsidian',
+        pin: null,
+        geminiApiKey: '',
+        customEmotions: { q1: [], q2: [], q3: [], q4: [] },
+        moodLogs: [
+          { id: 'm1', date: offsetIsoDate(3), time: '20:10', valence: 1.4, arousal: 1.3, emotion: 'Fokus', sleepStart: '22:50', sleepEnd: '06:30', sleepMins: 460, note: 'Latihan beban + tidur cukup' },
+          { id: 'm2', date: offsetIsoDate(2), time: '22:45', valence: -1.1, arousal: 1.5, emotion: 'Gelisah', sleepStart: '00:50', sleepEnd: '06:10', sleepMins: 320, note: 'Begadang lewat 00:00' },
+          { id: 'm3', date: offsetIsoDate(1), time: '18:30', valence: -1.2, arousal: -1.3, emotion: 'Lelah', sleepStart: '00:30', sleepEnd: '06:15', sleepMins: 345, note: 'Kurang tidur 2 malam berturut-turut' },
+          { id: 'm4', date: offsetIsoDate(0), time: '19:45', valence: 1.1, arousal: -0.7, emotion: 'Tenang', sleepStart: '23:00', sleepEnd: '06:30', sleepMins: 450, note: 'Kembali stabil setelah tidur >7 jam' }
+        ],
+        habits: [
+          { id: 'h1', name: 'Minum Kreatin 5g', type: 'good', freq: 'Harian', dates: [offsetIsoDate(6), offsetIsoDate(5), offsetIsoDate(4), offsetIsoDate(3), offsetIsoDate(2), offsetIsoDate(1), offsetIsoDate(0)] },
+          { id: 'h2', name: 'Baca Buku / EPUB 15m', type: 'good', freq: 'Harian', dates: [offsetIsoDate(5), offsetIsoDate(3), offsetIsoDate(2), offsetIsoDate(1)] },
+          { id: 'h3', name: 'Latihan Beban / Upper', type: 'good', freq: '3x / minggu', dates: [offsetIsoDate(6), offsetIsoDate(3), offsetIsoDate(1)] },
+          { id: 'h4', name: 'Hindari Doomscrolling', type: 'bad', freq: 'Harian', dates: [offsetIsoDate(5), offsetIsoDate(4), offsetIsoDate(1), offsetIsoDate(0)] },
+          { id: 'h5', name: 'Begadang Lewat 00:00', type: 'bad', freq: 'Harian', dates: [offsetIsoDate(4), offsetIsoDate(3), offsetIsoDate(0)] }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...buildDefaultState(), ...parsed };
+      } catch (e) {
+        return buildDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota / sandbox restrictions
+      }
+    }
+
+    let state = loadState();
+    let currentTab = 'today';
+    let habitFilter = 'all';
+    let viewMonth = new Date().getMonth();
+    let viewYear = new Date().getFullYear();
+    let selectedCalIso = offsetIsoDate(0);
+    let selectedCalendarHabitId = 'all';
+    let insightsRange = '7d';
+    let selectedMoodLogId = state.moodLogs.length ? state.moodLogs[state.moodLogs.length - 1].id : null;
+    let aiCurrentTopic = 'ringkas';
+    let aiReplyOverride = '';
+    let aiLoading = false;
+
+    let editingHabitId = null;
+    let modalHabitType = 'good';
+
+    // PIN state
+    let pinMode = 'unlock'; // 'unlock' | 'setup'
+    let pinBuffer = '';
+
+    // Mood pad temporary state
+    let tempValence = 1.1;
+    let tempArousal = -0.7;
+    let tempEmotion = 'Tenang';
+    let isDraggingMood = false;
+
+    const mainContent = document.getElementById('mainContent');
+    const headerTitle = document.getElementById('headerTitle');
+    const navTabs = {
+      today: document.getElementById('navToday'),
+      calendar: document.getElementById('navCalendar'),
+      insights: document.getElementById('navInsights')
+    };
+
+    function formatMins(mins) {
+      const safe = Math.max(0, Number(mins) || 0);
+      return `${Math.floor(safe / 60)}j ${safe % 60}m`;
+    }
+
+    function getQuadrantKey(v, a) {
+      return v >= 0 ? (a >= 0 ? 'q1' : 'q4') : (a >= 0 ? 'q2' : 'q3');
+    }
+
+    function getEmotionsForQuadrant(qKey) {
+      const custom = (state.customEmotions && state.customEmotions[qKey]) ? state.customEmotions[qKey] : [];
+      return [...DEFAULT_EMOTIONS[qKey], ...custom];
+    }
+
+    function calcStreak(dates) {
+      if (!dates || !dates.length) return 0;
+      const set = new Set(dates);
+      let streak = 0;
+      let cursor = new Date();
+      if (!set.has(toIsoDate(cursor))) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (set.has(toIsoDate(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function getLatestMood() {
+      if (!state.moodLogs.length) {
+        return { date: offsetIsoDate(0), time: '--:--', valence: 0, arousal: 0, emotion: 'Belum ada catatan', sleepStart: '23:00', sleepEnd: '06:30', sleepMins: 450, note: '' };
+      }
+      const sorted = [...state.moodLogs].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      return sorted[sorted.length - 1];
+    }
+
+    function applyThemeUI() {
+      const isObsidian = state.theme === 'obsidian';
+      document.body.classList.toggle('theme-obsidian', isObsidian);
+      document.body.classList.toggle('theme-alabaster', !isObsidian);
+      document.getElementById('themeIconMoon').classList.toggle('hidden', !isObsidian);
+      document.getElementById('themeIconSun').classList.toggle('hidden', isObsidian);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isObsidian ? '#0d0f12' : '#f7f4ee');
+    }
+
+    function updateSettingsBadges() {
+      const lockNowBtn = document.getElementById('lockNowBtn');
+      const disablePinBtn = document.getElementById('disablePinBtn');
+      const setupPinBtn = document.getElementById('setupPinBtn');
+      const pinStatusSub = document.getElementById('pinStatusSub');
+      if (state.pin) {
+        lockNowBtn.classList.remove('hidden');
+        disablePinBtn.classList.remove('hidden');
+        setupPinBtn.textContent = 'Ubah PIN';
+        pinStatusSub.textContent = 'Aktif · Terkunci dengan 4 digit rahasia';
+      } else {
+        lockNowBtn.classList.add('hidden');
+        disablePinBtn.classList.add('hidden');
+        setupPinBtn.textContent = 'Atur PIN';
+        pinStatusSub.textContent = 'Belum aktif · Lindungi akses catatanmu';
+      }
+
+      const keyStatus = document.getElementById('geminiKeyStatus');
+      const keyInput = document.getElementById('geminiApiKeyInput');
+      keyInput.value = state.geminiApiKey || '';
+      if (state.geminiApiKey) {
+        keyStatus.textContent = 'Gemini Aktif';
+        keyStatus.style.backgroundColor = 'var(--lavender-soft)';
+        keyStatus.style.color = 'var(--lavender)';
+      } else {
+        keyStatus.textContent = 'Mode Lokal';
+        keyStatus.style.backgroundColor = 'var(--bg-surface)';
+        keyStatus.style.color = 'var(--text-muted)';
+      }
+    }
+
+    function renderApp() {
+      applyThemeUI();
+      updateSettingsBadges();
+      Object.entries(navTabs).forEach(([key, el]) => {
+        if (key === currentTab) {
+          el.style.backgroundColor = 'var(--bg-elevated)';
+          el.style.color = 'var(--text-primary)';
+        } else {
+          el.style.backgroundColor = 'transparent';
+          el.style.color = 'var(--text-secondary)';
+        }
+      });
+
+      const today = new Date();
+      if (currentTab === 'today') {
+        headerTitle.textContent = `${DAY_NAMES[today.getDay()]}, ${today.getDate()} ${MONTH_NAMES[today.getMonth()].slice(0, 3)}`;
+        renderTodayView();
+      } else if (currentTab === 'calendar') {
+        headerTitle.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+        renderCalendarView();
+      } else {
+        headerTitle.textContent = 'Pola & Wawasan';
+        renderInsightsView();
+      }
+    }
+
+    function renderTodayView() {
+      const todayIso = offsetIsoDate(0);
+      const latest = getLatestMood();
+      const doneGood = state.habits.filter(h => h.type === 'good' && h.dates.includes(todayIso)).length;
+      const totalGood = state.habits.filter(h => h.type === 'good').length;
+      const resistedBad = state.habits.filter(h => h.type === 'bad' && h.dates.includes(todayIso)).length;
+      const totalBad = state.habits.filter(h => h.type === 'bad').length;
+
+      const filtered = state.habits.filter(h => habitFilter === 'all' ? true : h.type === habitFilter);
+      const last7 = [6, 5, 4, 3, 2, 1, 0].map(offsetIsoDate);
+
+      const rowsHtml = filtered.length ? filtered.map(h => {
+        const isGood = h.type === 'good';
+        const doneToday = h.dates.includes(todayIso);
+        const streak = calcStreak(h.dates);
+        const accent = isGood ? 'var(--sage)' : 'var(--terracotta)';
+        const softBg = isGood ? 'var(--sage-soft)' : 'var(--terracotta-soft)';
+        const statusText = doneToday ? (isGood ? 'Selesai' : 'Terjaga') : (isGood ? 'Belum' : 'Pantau');
+
+        const dotsHtml = last7.map(iso => {
+          const hit = h.dates.includes(iso);
+          return `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hit ? accent : 'var(--border-strong)'}; opacity: ${hit ? '0.95' : '0.4'};"></span>`;
+        }).join('');
+
+        return `
+          <div class="surface-card rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3 transition-all">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span class="w-1 h-9 rounded-full shrink-0" style="background-color: ${accent};"></span>
+              <div class="min-w-0 flex-1 cursor-pointer habit-edit-trigger" data-id="${h.id}">
+                <div class="text-sm font-medium truncate ${doneToday ? 'opacity-65' : ''}" style="color: var(--text-primary);">${h.name}</div>
+                <div class="flex items-center gap-2.5 mt-1">
+                  <div class="flex items-center gap-1">${dotsHtml}</div>
+                  <span class="text-[10px] font-mono-num" style="color: var(--text-muted);">${h.freq} · ${streak}h</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" data-id="${h.id}" class="habit-toggle-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all active:scale-95"
+              style="background-color: ${doneToday ? softBg : 'var(--bg-elevated)'}; color: ${doneToday ? accent : 'var(--text-secondary)'}; border: 1px solid ${doneToday ? accent : 'var(--border-hairline)'};">
+              ${statusText}
+            </button>
+          </div>
+        `;
+      }).join('') : `<div class="surface-card rounded-2xl p-5 text-center text-xs" style="color: var(--text-muted);">Belum ada habit di kategori ini. Ketuk + Tambah untuk membuat.</div>`;
+
+      mainContent.innerHTML = `
+        <div class="space-y-5 animate-view">
+          <div id="openMoodFromCard" class="surface-card rounded-3xl p-4 cursor-pointer transition-colors">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--text-muted);">Kondisi Terakhir · ${latest.time}</div>
+                <div class="font-display text-2xl mt-1 leading-tight" style="color: var(--text-primary);">${latest.emotion}</div>
+                <div class="font-mono-num text-[11px] mt-1.5" style="color: var(--text-muted);">
+                  V ${latest.valence >= 0 ? '+' : ''}${latest.valence.toFixed(1)} · A ${latest.arousal >= 0 ? '+' : ''}${latest.arousal.toFixed(1)}
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="elevated-chip inline-block px-2.5 py-1 rounded-full font-mono-num text-[11px]" style="color: var(--ocean);">
+                  Tidur ${formatMins(latest.sleepMins)}
+                </span>
+                <div class="text-[10px] font-mono-num mt-1.5" style="color: var(--text-muted);">${latest.sleepStart}–${latest.sleepEnd}</div>
+              </div>
+            </div>
+            <div class="mt-3.5 pt-3 flex items-center justify-between text-xs" style="border-top: 1px solid var(--border-hairline); color: var(--text-secondary);">
+              <span>Ketuk untuk check-in mood atau jam tidur</span>
+              <span style="color: var(--sage);">Catat &rarr;</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="surface-card rounded-2xl p-3.5">
+              <div class="text-[11px]" style="color: var(--text-muted);">Good Habits</div>
+              <div class="flex items-baseline gap-1.5 mt-1">
+                <span class="font-mono-num text-xl font-semibold" style="color: var(--sage);">${doneGood}/${totalGood}</span>
+                <span class="text-xs" style="color: var(--text-secondary);">tercapai</span>
+              </div>
+            </div>
+            <div class="surface-card rounded-2xl p-3.5">
+              <div class="text-[11px]" style="color: var(--text-muted);">Bad Habits</div>
+              <div class="flex items-baseline gap-1.5 mt-1">
+                <span class="font-mono-num text-xl font-semibold" style="color: var(--terracotta);">${resistedBad}/${totalBad}</span>
+                <span class="text-xs" style="color: var(--text-secondary);">terkendali</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-filter="all" class="filter-pill px-3 py-1 rounded-full text-xs font-medium transition-colors" style="${habitFilter === 'all' ? 'background-color: var(--text-primary); color: var(--bg-canvas);' : 'color: var(--text-secondary);'}">Semua</button>
+                <button type="button" data-filter="good" class="filter-pill px-3 py-1 rounded-full text-xs font-medium transition-colors" style="${habitFilter === 'good' ? 'background-color: var(--sage-soft); color: var(--sage);' : 'color: var(--text-secondary);'}">Good</button>
+                <button type="button" data-filter="bad" class="filter-pill px-3 py-1 rounded-full text-xs font-medium transition-colors" style="${habitFilter === 'bad' ? 'background-color: var(--terracotta-soft); color: var(--terracotta);' : 'color: var(--text-secondary);'}">Bad</button>
+              </div>
+              <button id="addHabitTriggerBtn" type="button" class="text-xs font-medium px-2.5 py-1 rounded-full elevated-chip" style="color: var(--text-primary);">+ Tambah</button>
+            </div>
+
+            <div class="space-y-2">${rowsHtml}</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('openMoodFromCard').addEventListener('click', openCheckinModal);
+      document.getElementById('addHabitTriggerBtn').addEventListener('click', () => openHabitModal(null));
+
+      mainContent.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.addEventListener('click', () => { habitFilter = btn.dataset.filter; renderTodayView(); });
+      });
+
+      mainContent.querySelectorAll('.habit-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = state.habits.find(item => item.id === btn.dataset.id);
+          if (!h) return;
+          if (h.dates.includes(todayIso)) {
+            h.dates = h.dates.filter(d => d !== todayIso);
+          } else {
+            h.dates.push(todayIso);
+          }
+          saveState();
+          renderTodayView();
+        });
+      });
+
+      mainContent.querySelectorAll('.habit-edit-trigger').forEach(el => {
+        el.addEventListener('click', () => openHabitModal(el.dataset.id));
+      });
+    }
+
+    function renderCalendarView() {
+      const selectedHabit = selectedCalendarHabitId === 'all'
+        ? null
+        : state.habits.find(h => h.id === selectedCalendarHabitId);
+
+      const selectorChips = [
+        `<button type="button" data-cal-habit="all" class="cal-habit-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors" style="${!selectedHabit ? 'background-color: var(--text-primary); color: var(--bg-canvas);' : 'background-color: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-hairline);'}">Semua Ringkasan</button>`,
+        ...state.habits.map(h => {
+          const active = selectedHabit && selectedHabit.id === h.id;
+          const accent = h.type === 'good' ? 'var(--sage)' : 'var(--terracotta)';
+          const soft = h.type === 'good' ? 'var(--sage-soft)' : 'var(--terracotta-soft)';
+          return `<button type="button" data-cal-habit="${h.id}" class="cal-habit-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5"
+            style="${active ? `background-color: ${soft}; color: ${accent}; border: 1px solid ${accent};` : 'background-color: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-hairline);'}">
+            <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${accent};"></span>
+            <span>${h.name}</span>
+          </button>`;
+        })
+      ].join('');
+
+      const firstDayJs = new Date(viewYear, viewMonth, 1).getDay();
+      const startOffset = (firstDayJs + 6) % 7; // Monday = 0
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const blanks = Array.from({ length: startOffset }, () => '<div></div>').join('');
+
+      const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`;
+      const dayCells = Array.from({ length: daysInMonth }, (_, i) => {
+        const d = i + 1;
+        const iso = `${monthPrefix}${String(d).padStart(2, '0')}`;
+        const isSelected = iso === selectedCalIso;
+
+        if (selectedHabit) {
+          const hit = selectedHabit.dates.includes(iso);
+          const accent = selectedHabit.type === 'good' ? 'var(--sage)' : 'var(--terracotta)';
+          const soft = selectedHabit.type === 'good' ? 'var(--sage-soft)' : 'var(--terracotta-soft)';
+          return `
+            <button type="button" data-iso="${iso}" class="cal-day-btn h-11 rounded-xl flex flex-col items-center justify-center transition-all"
+              style="background-color: ${hit ? soft : 'transparent'}; color: ${hit ? accent : 'var(--text-muted)'}; border: ${isSelected ? '1.5px solid var(--text-primary)' : `1px solid ${hit ? accent : 'var(--border-hairline)'}`};">
+              <span class="font-mono-num text-xs font-medium">${d}</span>
+              <span class="text-[9px] leading-none mt-0.5">${hit ? '✓' : '·'}</span>
+            </button>
+          `;
+        } else {
+          const doneCount = state.habits.filter(h => h.dates.includes(iso)).length;
+          const hasMood = state.moodLogs.some(m => m.date === iso);
+          return `
+            <button type="button" data-iso="${iso}" class="cal-day-btn h-11 rounded-xl flex flex-col items-center justify-center gap-1 transition-all"
+              style="background-color: ${isSelected ? 'var(--text-primary)' : 'transparent'}; color: ${isSelected ? 'var(--bg-canvas)' : 'var(--text-primary)'}; border: 1px solid ${isSelected ? 'transparent' : 'var(--border-hairline)'};">
+              <span class="font-mono-num text-xs font-medium">${d}</span>
+              <div class="flex items-center gap-0.5">
+                ${doneCount > 0 ? `<span class="w-1 h-1 rounded-full" style="background-color: ${isSelected ? 'var(--bg-canvas)' : 'var(--sage)'};"></span>` : ''}
+                ${hasMood ? `<span class="w-1 h-1 rounded-full" style="background-color: ${isSelected ? 'var(--bg-canvas)' : 'var(--ocean)'};"></span>` : ''}
+              </div>
+            </button>
+          `;
+        }
+      }).join('');
+
+      let detailHtml = '';
+      if (selectedHabit) {
+        const hitsThisMonth = selectedHabit.dates.filter(iso => iso.startsWith(monthPrefix)).length;
+        const pct = Math.round((hitsThisMonth / daysInMonth) * 100);
+        const dayDone = selectedHabit.dates.includes(selectedCalIso);
+        const accent = selectedHabit.type === 'good' ? 'var(--sage)' : 'var(--terracotta)';
+        detailHtml = `
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--text-muted);">Tracking Per Habit</div>
+                <div class="font-display text-lg mt-0.5" style="color: var(--text-primary);">${selectedHabit.name}</div>
+              </div>
+              <span class="font-mono-num text-sm font-semibold px-2.5 py-1 rounded-full" style="background-color: var(--bg-elevated); color: ${accent};">${pct}%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="elevated-chip rounded-xl p-2.5">
+                <div style="color: var(--text-muted);">Bulan Ini</div>
+                <div class="font-mono-num text-sm font-medium mt-0.5" style="color: var(--text-primary);">${hitsThisMonth} / ${daysInMonth} hari</div>
+              </div>
+              <div class="elevated-chip rounded-xl p-2.5">
+                <div style="color: var(--text-muted);">Streak Aktif</div>
+                <div class="font-mono-num text-sm font-medium mt-0.5" style="color: ${accent};">${calcStreak(selectedHabit.dates)} hari</div>
+              </div>
+            </div>
+            <div class="pt-2 flex items-center justify-between text-xs" style="border-top: 1px solid var(--border-hairline);">
+              <span style="color: var(--text-secondary);">Tanggal <span class="font-mono-num">${selectedCalIso}</span>: <strong style="color: var(--text-primary);">${dayDone ? (selectedHabit.type === 'good' ? 'Selesai' : 'Terjaga') : 'Kosong'}</strong></span>
+              <button id="toggleSelectedCalDayBtn" type="button" class="px-3 py-1.5 rounded-full font-medium" style="background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong);">
+                ${dayDone ? 'Batalkan' : 'Tandai'}
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        const dayMood = state.moodLogs.filter(m => m.date === selectedCalIso).slice(-1)[0];
+        const dayRows = state.habits.map(h => {
+          const hit = h.dates.includes(selectedCalIso);
+          const color = hit ? (h.type === 'good' ? 'var(--sage)' : 'var(--terracotta)') : 'var(--text-muted)';
+          return `
+            <div class="flex items-center justify-between text-xs py-1.5">
+              <span style="color: var(--text-primary);">${h.name}</span>
+              <span class="font-mono-num" style="color: ${color};">${hit ? (h.type === 'good' ? 'Selesai' : 'Terjaga') : '—'}</span>
+            </div>
+          `;
+        }).join('');
+        detailHtml = `
+          <div class="surface-card rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-1">
+              <div class="text-[11px] uppercase tracking-wider font-medium font-mono-num" style="color: var(--text-muted);">${selectedCalIso}</div>
+              <span class="font-mono-num text-xs" style="color: var(--ocean);">${dayMood ? formatMins(dayMood.sleepMins) : 'Tidur —'}</span>
+            </div>
+            <div class="font-display text-lg mb-2.5" style="color: var(--text-primary);">${dayMood ? dayMood.emotion : 'Belum ada catatan mood'}</div>
+            <div class="divide-y" style="border-color: var(--border-hairline);">${dayRows}</div>
+          </div>
+        `;
+      }
+
+      mainContent.innerHTML = `
+        <div class="space-y-4 animate-view">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--text-muted);">Filter Habit</span>
+              <div class="flex items-center gap-1.5">
+                <button id="prevMonthBtn" type="button" class="elevated-chip w-7 h-7 rounded-full text-xs flex items-center justify-center" style="color: var(--text-secondary);">&lsaquo;</button>
+                <button id="nextMonthBtn" type="button" class="elevated-chip w-7 h-7 rounded-full text-xs flex items-center justify-center" style="color: var(--text-secondary);">&rsaquo;</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">${selectorChips}</div>
+          </div>
+
+          <div class="surface-card rounded-3xl p-4">
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-medium mb-2" style="color: var(--text-muted);">
+              <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">${blanks}${dayCells}</div>
+          </div>
+
+          ${detailHtml}
+        </div>
+      `;
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        viewMonth--;
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        renderApp();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        viewMonth++;
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        renderApp();
+      });
+
+      mainContent.querySelectorAll('.cal-habit-chip').forEach(btn => {
+        btn.addEventListener('click', () => { selectedCalendarHabitId = btn.dataset.calHabit; renderCalendarView(); });
+      });
+
+      mainContent.querySelectorAll('.cal-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => { selectedCalIso = btn.dataset.iso; renderCalendarView(); });
+      });
+
+      const toggleDayBtn = document.getElementById('toggleSelectedCalDayBtn');
+      if (toggleDayBtn && selectedHabit) {
+        toggleDayBtn.addEventListener('click', () => {
+          if (selectedHabit.dates.includes(selectedCalIso)) {
+            selectedHabit.dates = selectedHabit.dates.filter(d => d !== selectedCalIso);
+          } else {
+            selectedHabit.dates.push(selectedCalIso);
+          }
+          saveState();
+          renderCalendarView();
+        });
+      }
+    }
+
+    function computeLocalAiReply(topic, customQuestion) {
+      const latest = getLatestMood();
+      const todayIso = offsetIsoDate(0);
+      const doneGood = state.habits.filter(h => h.type === 'good' && h.dates.includes(todayIso)).length;
+      const totalGood = state.habits.filter(h => h.type === 'good').length;
+      const avgSleep = state.moodLogs.length
+        ? Math.round(state.moodLogs.reduce((acc, m) => acc + (m.sleepMins || 0), 0) / state.moodLogs.length)
+        : 450;
+      const vStr = (latest.valence >= 0 ? '+' : '') + latest.valence.toFixed(1);
+
+      if (customQuestion) {
+        return `Analisis lokal (tanpa API Key): Berdasarkan mood terakhirmu (${latest.emotion}, V ${vStr}), rata-rata tidur ${formatMins(avgSleep)}, dan ${doneGood}/${totalGood} Good Habit hari ini — untuk "${customQuestion}", fokus utama yang paling berdampak adalah menjaga durasi tidur minimal 7 jam malam ini agar stabilitas emosi esok hari terjaga.`;
+      }
+      if (topic === 'mood') {
+        return latest.valence >= 0
+          ? `Mood terakhirmu (${latest.emotion}, V ${vStr}) berada di kuadran positif. Data lokal menunjukkan durasi tidur ${formatMins(latest.sleepMins)} berkorelasi erat dengan kestabilan emosi dan konsistensi habit.`
+          : `Mood terakhirmu (${latest.emotion}, V ${vStr}) berada di kuadran negatif. Saat tidur kurang dari 6,5 jam, skor Valence rata-rata turun cukup tajam—prioritaskan pemulihan malam ini.`;
+      }
+      if (topic === 'sleep') {
+        return `Rata-rata tidur tercatatmumu adalah ${formatMins(avgSleep)}. Hari dengan tidur 7–8 jam menghasilkan penyelesaian habit paling tinggi dibanding hari kurang tidur (<6,5 jam).`;
+      }
+      if (topic === 'action') {
+        return `Hari ini ${doneGood}/${totalGood} Good Habit sudah selesai. Selesaikan satu habit ringan sebelum malam, lalu usahakan tidur sebelum 23:30 agar tren besok tetap positif.`;
+      }
+      return `Ringkasan lokal: Kondisi terakhir "${latest.emotion}" (tidur ${formatMins(latest.sleepMins)}) dengan ${doneGood}/${totalGood} Good Habit hari ini. Masukkan Gemini API Key di Setelan jika ingin analisis percakapan AI yang lebih mendalam.`;
+    }
+
+    async function callGeminiInsight(promptText) {
+      if (!state.geminiApiKey) {
+        aiReplyOverride = computeLocalAiReply(aiCurrentTopic, promptText);
+        renderInsightsView();
+        return;
+      }
+      aiLoading = true;
+      renderInsightsView();
+      try {
+        const summaryContext = {
+          moodLogs: state.moodLogs.slice(-14),
+          habits: state.habits.map(h => ({ name: h.name, type: h.type, freq: h.freq, streak: calcStreak(h.dates), totalLogged: h.dates.length }))
+        };
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{
+                text: `Kamu adalah asisten analitik Equilibria (Mood 2-axis Valence/Arousal, Tidur, Good/Bad Habit). Jawab dalam bahasa Indonesia yang hangat, ringkas (maksimal 3 kalimat), tajam, dan langsung bisa ditindaklanjuti.\n\nData pengguna:\n${JSON.stringify(summaryContext)}\n\nPertanyaan pengguna: ${promptText}`
+              }]
+            }]
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+          ? data.candidates[0].content.parts[0].text
+          : null;
+        aiReplyOverride = text || computeLocalAiReply(aiCurrentTopic, promptText);
+      } catch (err) {
+        aiReplyOverride = computeLocalAiReply(aiCurrentTopic, promptText);
+        showToast('Tidak dapat menghubungi Gemini API — beralih ke analisis lokal.');
+      } finally {
+        aiLoading = false;
+        renderInsightsView();
+      }
+    }
+
+    function renderInsightsView() {
+      const cutoffDays = insightsRange === '7d' ? 7 : 30;
+      const cutoffIso = offsetIsoDate(cutoffDays);
+      const visibleLogs = state.moodLogs.filter(m => m.date >= cutoffIso);
+      const activePt = visibleLogs.find(m => m.id === selectedMoodLogId) || visibleLogs[visibleLogs.length - 1] || getLatestMood();
+
+      // Compute sleep buckets from actual moodLogs
+      const lowSleep = state.moodLogs.filter(m => (m.sleepMins || 0) < 390);
+      const sweetSleep = state.moodLogs.filter(m => (m.sleepMins || 0) >= 390 && (m.sleepMins || 0) <= 480);
+      const highSleep = state.moodLogs.filter(m => (m.sleepMins || 0) > 480);
+
+      const avgVal = arr => arr.length ? (arr.reduce((s, m) => s + m.valence, 0) / arr.length) : 0;
+      const fmtV = v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+
+      const dotsHtml = visibleLogs.map(pt => {
+        const isSel = pt.id === activePt.id;
+        const leftPct = Math.min(92, Math.max(8, 50 + (pt.valence / 3) * 42));
+        const topPct = Math.min(90, Math.max(10, 50 - (pt.arousal / 3) * 40));
+        const q = getQuadrantKey(pt.valence, pt.arousal);
+        const color = q === 'q1' ? 'var(--sage)' : (q === 'q2' ? 'var(--terracotta)' : (q === 'q3' ? 'var(--lavender)' : 'var(--ocean)'));
+        return `
+          <button type="button" data-pt="${pt.id}" class="mood-pt-btn absolute -ml-2 -mt-2 rounded-full transition-all"
+            style="left: ${leftPct}%; top: ${topPct}%; width: ${isSel ? '18px' : '12px'}; height: ${isSel ? '18px' : '12px'}; background-color: ${isSel ? 'var(--text-primary)' : color}; border: ${isSel ? `3px solid ${color}` : 'none'}; opacity: ${isSel ? '1' : '0.75'}; z-index: ${isSel ? '10' : '2'};"
+            title="${pt.date}: ${pt.emotion}"></button>
+        `;
+      }).join('');
+
+      const aiText = aiLoading
+        ? 'Menganalisis pola mood, tidur, dan habit kamu...'
+        : (aiReplyOverride || computeLocalAiReply(aiCurrentTopic, ''));
+
+      const topGood = [...state.habits].filter(h => h.type === 'good').sort((a, b) => b.dates.length - a.dates.length)[0];
+      const topBad = [...state.habits].filter(h => h.type === 'bad').sort((a, b) => a.dates.length - b.dates.length)[0];
+
+      mainContent.innerHTML = `
+        <div class="space-y-4 animate-view">
+          <!-- Interactive AI Companion -->
+          <div class="surface-card rounded-3xl p-4 space-y-3" style="border-color: var(--lavender);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background-color: var(--lavender);"></span>
+                <span class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--lavender);">Interpretasi AI</span>
+              </div>
+              <span class="text-[10px] font-mono-num px-2 py-0.5 rounded-full" style="background-color: var(--lavender-soft); color: var(--lavender);">${state.geminiApiKey ? 'Gemini Live' : 'Analitik Lokal'}</span>
+            </div>
+
+            <p class="text-xs leading-relaxed" style="color: var(--text-primary);">${aiText}</p>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-ai-topic="ringkas" class="ai-topic-btn px-2.5 py-1 rounded-full text-[11px] transition-colors" style="${aiCurrentTopic === 'ringkas' ? 'background-color: var(--lavender-soft); color: var(--lavender); border: 1px solid var(--lavender);' : 'background-color: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-hairline);'}">Ringkasan</button>
+              <button type="button" data-ai-topic="mood" class="ai-topic-btn px-2.5 py-1 rounded-full text-[11px] transition-colors" style="${aiCurrentTopic === 'mood' ? 'background-color: var(--lavender-soft); color: var(--lavender); border: 1px solid var(--lavender);' : 'background-color: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-hairline);'}">Analisis Mood</button>
+              <button type="button" data-ai-topic="sleep" class="ai-topic-btn px-2.5 py-1 rounded-full text-[11px] transition-colors" style="${aiCurrentTopic === 'sleep' ? 'background-color: var(--lavender-soft); color: var(--lavender); border: 1px solid var(--lavender);' : 'background-color: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-hairline);'}">Tidur vs Habit</button>
+              <button type="button" data-ai-topic="action" class="ai-topic-btn px-2.5 py-1 rounded-full text-[11px] transition-colors" style="${aiCurrentTopic === 'action' ? 'background-color: var(--lavender-soft); color: var(--lavender); border: 1px solid var(--lavender);' : 'background-color: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-hairline);'}">Saran Malam Ini</button>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input id="aiAskInput" type="text" placeholder="Tanya pola mood atau habitmu..." class="flex-1 rounded-xl px-3 py-2 text-xs bg-transparent border focus:outline-none" style="border-color: var(--border-hairline); color: var(--text-primary);" />
+              <button id="aiAskSendBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium shrink-0" style="background-color: var(--lavender); color: #0d0f12;">Tanya</button>
+            </div>
+          </div>
+
+          <!-- Anchor vs Watchlist -->
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--text-muted);">Penyangga &amp; Titik Rawan</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="elevated-chip rounded-2xl p-3">
+                <div class="text-[10px] font-medium uppercase tracking-wide" style="color: var(--sage);">Paling Konsisten</div>
+                <div class="text-xs font-medium mt-1 truncate" style="color: var(--text-primary);">${topGood ? topGood.name : '—'}</div>
+                <div class="font-mono-num text-sm font-semibold mt-1" style="color: var(--sage);">${topGood ? calcStreak(topGood.dates) + ' hari' : '0 hari'}</div>
+              </div>
+              <div class="elevated-chip rounded-2xl p-3">
+                <div class="text-[10px] font-medium uppercase tracking-wide" style="color: var(--terracotta);">Perlu Dijaga</div>
+                <div class="text-xs font-medium mt-1 truncate" style="color: var(--text-primary);">${topBad ? topBad.name : '—'}</div>
+                <div class="font-mono-num text-sm font-semibold mt-1" style="color: var(--terracotta);">${topBad ? topBad.dates.length + ' hari aman' : '—'}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sleep Sweet Spot -->
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--text-muted);">Sweet Spot Tidur</div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-mono-num" style="background-color: var(--ocean-soft); color: var(--ocean);">Target 7–8j</span>
+            </div>
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span style="color: var(--text-secondary);">&lt; 6.5 jam (${lowSleep.length}x)</span>
+                  <span class="font-mono-num" style="color: var(--terracotta);">Rata Valence ${lowSleep.length ? fmtV(avgVal(lowSleep)) : '—'}</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: var(--bg-elevated);">
+                  <div class="h-full rounded-full" style="width: ${lowSleep.length ? Math.max(18, Math.round((avgVal(lowSleep) + 3) / 6 * 100)) : 0}%; background-color: var(--terracotta);"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span style="color: var(--text-primary); font-weight: 500;">6.5 – 8 jam (${sweetSleep.length}x)</span>
+                  <span class="font-mono-num" style="color: var(--sage);">Rata Valence ${sweetSleep.length ? fmtV(avgVal(sweetSleep)) : '—'}</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: var(--bg-elevated);">
+                  <div class="h-full rounded-full" style="width: ${sweetSleep.length ? Math.max(25, Math.round((avgVal(sweetSleep) + 3) / 6 * 100)) : 0}%; background-color: var(--sage);"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1">
+                  <span style="color: var(--text-secondary);">&gt; 8 jam (${highSleep.length}x)</span>
+                  <span class="font-mono-num" style="color: var(--ocean);">Rata Valence ${highSleep.length ? fmtV(avgVal(highSleep)) : '—'}</span>
+                </div>
+                <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: var(--bg-elevated);">
+                  <div class="h-full rounded-full" style="width: ${highSleep.length ? Math.max(20, Math.round((avgVal(highSleep) + 3) / 6 * 100)) : 0}%; background-color: var(--ocean);"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive 2-Axis Mood History -->
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--text-muted);">Jejak Emosi</div>
+                <div class="text-xs" style="color: var(--text-secondary);">Ketuk titik untuk lihat detail harinya</div>
+              </div>
+              <div class="inline-flex rounded-full p-0.5 elevated-chip">
+                <button type="button" data-range="7d" class="range-btn px-2.5 py-1 rounded-full text-[11px] font-medium" style="${insightsRange === '7d' ? 'background-color: var(--text-primary); color: var(--bg-canvas);' : 'color: var(--text-secondary);'}">7H</button>
+                <button type="button" data-range="30d" class="range-btn px-2.5 py-1 rounded-full text-[11px] font-medium" style="${insightsRange === '30d' ? 'background-color: var(--text-primary); color: var(--bg-canvas);' : 'color: var(--text-secondary);'}">30H</button>
+              </div>
+            </div>
+
+            <div class="mood-pad-bg relative w-full h-40 rounded-2xl border overflow-hidden" style="border-color: var(--border-hairline);">
+              <span class="absolute top-2 right-2.5 text-[10px]" style="color: var(--sage);">Bersemangat</span>
+              <span class="absolute bottom-2 right-2.5 text-[10px]" style="color: var(--ocean);">Tenang</span>
+              <span class="absolute top-2 left-2.5 text-[10px]" style="color: var(--terracotta);">Tegang</span>
+              <span class="absolute bottom-2 left-2.5 text-[10px]" style="color: var(--lavender);">Lelah</span>
+              ${dotsHtml}
+            </div>
+
+            <div class="elevated-chip rounded-2xl p-3 flex items-start justify-between gap-3">
+              <div>
+                <div class="text-xs font-medium" style="color: var(--text-primary);">${activePt.date} · ${activePt.emotion}</div>
+                <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--text-secondary);">${activePt.note || 'Tanpa catatan tambahan'}</div>
+              </div>
+              <span class="font-mono-num text-[11px] shrink-0" style="color: var(--ocean);">${formatMins(activePt.sleepMins)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      mainContent.querySelectorAll('.ai-topic-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          aiCurrentTopic = btn.dataset.aiTopic;
+          const labels = { ringkas: 'Buat ringkasan pola mood, tidur, dan habit saya hari ini.', mood: 'Kenapa pola mood saya seperti ini?', sleep: 'Bagaimana pengaruh tidur terhadap konsistensi habit saya?', action: 'Apa 1 saran praktis terbaik untuk saya malam ini?' };
+          if (state.geminiApiKey) {
+            callGeminiInsight(labels[aiCurrentTopic]);
+          } else {
+            aiReplyOverride = '';
+            renderInsightsView();
+          }
+        });
+      });
+
+      const aiAskInput = document.getElementById('aiAskInput');
+      const submitAi = () => {
+        const q = aiAskInput.value.trim();
+        if (!q) return;
+        callGeminiInsight(q);
+      };
+      document.getElementById('aiAskSendBtn').addEventListener('click', submitAi);
+      aiAskInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitAi(); });
+
+      mainContent.querySelectorAll('.range-btn').forEach(btn => {
+        btn.addEventListener('click', () => { insightsRange = btn.dataset.range; renderInsightsView(); });
+      });
+
+      mainContent.querySelectorAll('.mood-pt-btn').forEach(btn => {
+        btn.addEventListener('click', () => { selectedMoodLogId = btn.dataset.pt; renderInsightsView(); });
+      });
+    }
+
+    // --- Check-in Modal Logic ---
+    const checkinModal = document.getElementById('checkinModal');
+    const moodPad = document.getElementById('moodPad');
+    const moodDot = document.getElementById('moodDot');
+    const moodCoordText = document.getElementById('moodCoordText');
+    const selectedEmotionLabel = document.getElementById('selectedEmotionLabel');
+    const emotionChipContainer = document.getElementById('emotionChipContainer');
+    const checkinDateInput = document.getElementById('checkinDateInput');
+    const checkinTimeInput = document.getElementById('checkinTimeInput');
+    const sleepStartInput = document.getElementById('sleepStartInput');
+    const sleepEndInput = document.getElementById('sleepEndInput');
+    const sleepDurationBadge = document.getElementById('sleepDurationBadge');
+    const checkinNoteInput = document.getElementById('checkinNoteInput');
+    const customEmotionInput = document.getElementById('customEmotionInput');
+
+    function computeSleepMins() {
+      const [sh, sm] = sleepStartInput.value.split(':').map(Number);
+      const [eh, em] = sleepEndInput.value.split(':').map(Number);
+      if (isNaN(sh) || isNaN(eh)) return 450;
+      let diff = (eh * 60 + em) - (sh * 60 + sm);
+      if (diff < 0) diff += 24 * 60;
+      return diff;
+    }
+
+    function openCheckinModal() {
+      const now = new Date();
+      const latest = getLatestMood();
+      checkinDateInput.value = toIsoDate(now);
+      checkinTimeInput.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      sleepStartInput.value = latest.sleepStart || '23:00';
+      sleepEndInput.value = latest.sleepEnd || '06:30';
+      sleepDurationBadge.textContent = formatMins(computeSleepMins());
+      checkinNoteInput.value = '';
+      tempValence = latest.valence;
+      tempArousal = latest.arousal;
+      tempEmotion = latest.emotion !== 'Belum ada catatan' ? latest.emotion : 'Tenang';
+      updateMoodPadUI();
+      checkinModal.classList.remove('hidden');
+    }
+
+    function updateMoodPadFromEvent(clientX, clientY) {
+      const rect = moodPad.getBoundingClientRect();
+      const xPct = Math.min(Math.max((clientX - rect.left) / rect.width, 0.04), 0.96);
+      const yPct = Math.min(Math.max((clientY - rect.top) / rect.height, 0.06), 0.94);
+      tempValence = (xPct - 0.5) * 6;
+      tempArousal = (0.5 - yPct) * 6;
+      const qKey = getQuadrantKey(tempValence, tempArousal);
+      tempEmotion = getEmotionsForQuadrant(qKey)[0];
+      updateMoodPadUI();
+    }
+
+    function updateMoodPadUI() {
+      const xPct = 50 + (tempValence / 6) * 100;
+      const yPct = 50 - (tempArousal / 6) * 100;
+      moodDot.style.left = `${xPct}%`;
+      moodDot.style.top = `${yPct}%`;
+      moodCoordText.textContent = `V ${tempValence >= 0 ? '+' : ''}${tempValence.toFixed(1)} · A ${tempArousal >= 0 ? '+' : ''}${tempArousal.toFixed(1)}`;
+      selectedEmotionLabel.textContent = tempEmotion;
+
+      const qKey = getQuadrantKey(tempValence, tempArousal);
+      emotionChipContainer.innerHTML = getEmotionsForQuadrant(qKey).map(label => {
+        const active = label === tempEmotion;
+        return `<button type="button" class="emotion-chip px-2.5 py-1 rounded-full text-[11px] transition-colors" data-emotion="${label}"
+          style="background-color: ${active ? 'var(--sage-soft)' : 'var(--bg-elevated)'}; color: ${active ? 'var(--sage)' : 'var(--text-secondary)'}; border: 1px solid ${active ? 'var(--sage)' : 'var(--border-hairline)'};">${label}</button>`;
+      }).join('');
+
+      emotionChipContainer.querySelectorAll('.emotion-chip').forEach(btn => {
+        btn.addEventListener('click', () => { tempEmotion = btn.dataset.emotion; updateMoodPadUI(); });
+      });
+    }
+
+    moodPad.addEventListener('pointerdown', e => {
+      isDraggingMood = true;
+      moodPad.setPointerCapture(e.pointerId);
+      updateMoodPadFromEvent(e.clientX, e.clientY);
+    });
+    moodPad.addEventListener('pointermove', e => { if (isDraggingMood) updateMoodPadFromEvent(e.clientX, e.clientY); });
+    moodPad.addEventListener('pointerup', () => { isDraggingMood = false; });
+
+    sleepStartInput.addEventListener('change', () => { sleepDurationBadge.textContent = formatMins(computeSleepMins()); });
+    sleepEndInput.addEventListener('change', () => { sleepDurationBadge.textContent = formatMins(computeSleepMins()); });
+
+    document.getElementById('addCustomEmotionBtn').addEventListener('click', () => {
+      const word = customEmotionInput.value.trim();
+      if (!word) return;
+      const qKey = getQuadrantKey(tempValence, tempArousal);
+      if (!state.customEmotions[qKey]) state.customEmotions[qKey] = [];
+      if (!state.customEmotions[qKey].includes(word)) {
+        state.customEmotions[qKey].push(word);
+        saveState();
+      }
+      tempEmotion = word;
+      customEmotionInput.value = '';
+      updateMoodPadUI();
+    });
+
+    document.getElementById('closeCheckinModal').addEventListener('click', () => checkinModal.classList.add('hidden'));
+    document.getElementById('saveCheckinBtn').addEventListener('click', () => {
+      const newEntry = {
+        id: 'm_' + Date.now(),
+        date: checkinDateInput.value || offsetIsoDate(0),
+        time: checkinTimeInput.value || '20:00',
+        valence: Number(tempValence.toFixed(2)),
+        arousal: Number(tempArousal.toFixed(2)),
+        emotion: tempEmotion,
+        sleepStart: sleepStartInput.value,
+        sleepEnd: sleepEndInput.value,
+        sleepMins: computeSleepMins(),
+        note: checkinNoteInput.value.trim()
+      };
+      state.moodLogs.push(newEntry);
+      selectedMoodLogId = newEntry.id;
+      saveState();
+      checkinModal.classList.add('hidden');
+      renderApp();
+      showToast('Check-in tersimpan ke perangkat.');
+    });
+
+    // --- Habit Add / Edit Modal ---
+    const habitModal = document.getElementById('habitModal');
+    const habitModalTitle = document.getElementById('habitModalTitle');
+    const habitNameInput = document.getElementById('habitNameInput');
+    const habitFreqSelect = document.getElementById('habitFreqSelect');
+    const typeGoodBtn = document.getElementById('typeGoodBtn');
+    const typeBadBtn = document.getElementById('typeBadBtn');
+    const deleteHabitBtn = document.getElementById('deleteHabitBtn');
+
+    function updateHabitTypeBtns() {
+      if (modalHabitType === 'good') {
+        typeGoodBtn.style.backgroundColor = 'var(--sage-soft)'; typeGoodBtn.style.borderColor = 'var(--sage)'; typeGoodBtn.style.color = 'var(--sage)';
+        typeBadBtn.style.backgroundColor = 'transparent'; typeBadBtn.style.borderColor = 'var(--border-hairline)'; typeBadBtn.style.color = 'var(--text-secondary)';
+      } else {
+        typeBadBtn.style.backgroundColor = 'var(--terracotta-soft)'; typeBadBtn.style.borderColor = 'var(--terracotta)'; typeBadBtn.style.color = 'var(--terracotta)';
+        typeGoodBtn.style.backgroundColor = 'transparent'; typeGoodBtn.style.borderColor = 'var(--border-hairline)'; typeGoodBtn.style.color = 'var(--text-secondary)';
+      }
+    }
+
+    function openHabitModal(habitId) {
+      editingHabitId = habitId;
+      if (habitId) {
+        const h = state.habits.find(item => item.id === habitId);
+        habitModalTitle.textContent = 'Edit Habit';
+        habitNameInput.value = h.name;
+        habitFreqSelect.value = h.freq;
+        modalHabitType = h.type;
+        deleteHabitBtn.classList.remove('hidden');
+      } else {
+        habitModalTitle.textContent = 'Habit Baru';
+        habitNameInput.value = '';
+        habitFreqSelect.value = 'Harian';
+        modalHabitType = 'good';
+        deleteHabitBtn.classList.add('hidden');
+      }
+      updateHabitTypeBtns();
+      habitModal.classList.remove('hidden');
+    }
+
+    typeGoodBtn.addEventListener('click', () => { modalHabitType = 'good'; updateHabitTypeBtns(); });
+    typeBadBtn.addEventListener('click', () => { modalHabitType = 'bad'; updateHabitTypeBtns(); });
+    document.getElementById('closeHabitModal').addEventListener('click', () => habitModal.classList.add('hidden'));
+
+    document.getElementById('saveHabitBtn').addEventListener('click', () => {
+      const name = habitNameInput.value.trim();
+      if (!name) { showToast('Nama habit tidak boleh kosong.'); return; }
+      if (editingHabitId) {
+        const h = state.habits.find(item => item.id === editingHabitId);
+        if (h) { h.name = name; h.type = modalHabitType; h.freq = habitFreqSelect.value; }
+      } else {
+        state.habits.push({ id: 'h_' + Date.now(), name, type: modalHabitType, freq: habitFreqSelect.value, dates: [] });
+      }
+      saveState();
+      habitModal.classList.add('hidden');
+      renderApp();
+      showToast(editingHabitId ? 'Habit diperbarui.' : 'Habit baru ditambahkan.');
+    });
+
+    deleteHabitBtn.addEventListener('click', () => {
+      if (!editingHabitId) return;
+      state.habits = state.habits.filter(h => h.id !== editingHabitId);
+      if (selectedCalendarHabitId === editingHabitId) selectedCalendarHabitId = 'all';
+      saveState();
+      habitModal.classList.add('hidden');
+      renderApp();
+      showToast('Habit dihapus.');
+    });
+
+    // --- PIN Lock Logic ---
+    const pinLockOverlay = document.getElementById('pinLockOverlay');
+    const pinLockTitle = document.getElementById('pinLockTitle');
+    const pinLockSubtitle = document.getElementById('pinLockSubtitle');
+    const pinCancelBtn = document.getElementById('pinCancelBtn');
+    const pinDots = document.querySelectorAll('.pin-dot');
+
+    function openPinOverlay(mode) {
+      pinMode = mode;
+      pinBuffer = '';
+      pinLockTitle.textContent = mode === 'setup' ? 'Buat PIN Baru' : 'Masukkan PIN';
+      pinLockSubtitle.textContent = mode === 'setup' ? 'Pilih 4 digit rahasia untuk kunci lokal' : '4 digit kunci lokal perangkat';
+      pinCancelBtn.style.visibility = mode === 'setup' ? 'visible' : 'hidden';
+      updatePinDots();
+      pinLockOverlay.classList.remove('hidden');
+    }
+
+    function updatePinDots() {
+      pinDots.forEach((dot, idx) => {
+        if (idx < pinBuffer.length) {
+          dot.style.backgroundColor = 'var(--sage)';
+          dot.style.borderColor = 'var(--sage)';
+        } else {
+          dot.style.backgroundColor = 'transparent';
+          dot.style.borderColor = 'var(--border-strong)';
+        }
+      });
+    }
+
+    document.querySelectorAll('.pin-key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (pinBuffer.length >= 4) return;
+        pinBuffer += btn.dataset.pin;
+        updatePinDots();
+        if (pinBuffer.length === 4) {
+          setTimeout(() => {
+            if (pinMode === 'setup') {
+              state.pin = pinBuffer;
+              saveState();
+              pinLockOverlay.classList.add('hidden');
+              updateSettingsBadges();
+              showToast('Kunci PIN 4-digit aktif.');
+            } else {
+              if (pinBuffer === state.pin) {
+                pinLockOverlay.classList.add('hidden');
+              } else {
+                pinBuffer = '';
+                updatePinDots();
+                showToast('PIN salah, coba lagi.');
+              }
+            }
+          }, 140);
+        }
+      });
+    });
+
+    document.getElementById('pinBackspaceBtn').addEventListener('click', () => {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    });
+    pinCancelBtn.addEventListener('click', () => {
+      if (pinMode === 'setup') pinLockOverlay.classList.add('hidden');
+    });
+
+    // --- Settings, Gemini Key, Backup JSON/CSV, Reset ---
+    const settingsModal = document.getElementById('settingsModal');
+    const confirmResetModal = document.getElementById('confirmResetModal');
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      updateSettingsBadges();
+      settingsModal.classList.remove('hidden');
+    });
+    document.getElementById('closeSettingsModal').addEventListener('click', () => settingsModal.classList.add('hidden'));
+    document.getElementById('lockNowBtn').addEventListener('click', () => { if (state.pin) openPinOverlay('unlock'); });
+
+    document.getElementById('setupPinBtn').addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      openPinOverlay('setup');
+    });
+    document.getElementById('disablePinBtn').addEventListener('click', () => {
+      state.pin = null;
+      saveState();
+      updateSettingsBadges();
+      showToast('Kunci PIN dinonaktifkan.');
+    });
+
+    document.getElementById('saveGeminiKeyBtn').addEventListener('click', () => {
+      state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
+      saveState();
+      updateSettingsBadges();
+      aiReplyOverride = '';
+      renderApp();
+      showToast(state.geminiApiKey ? 'Gemini API Key tersimpan lokal.' : 'API Key dihapus — memakai mode analitik lokal.');
+    });
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const safeExport = { ...state, geminiApiKey: '' }; // Never leak API key in backup file
+      triggerDownload(`equilibria-backup-${offsetIsoDate(0)}.json`, JSON.stringify(safeExport, null, 2), 'application/json');
+      showToast('File backup JSON berhasil diunduh.');
+    });
+
+    const importFileInput = document.getElementById('importJsonFileInput');
+    document.getElementById('importJsonTriggerBtn').addEventListener('click', () => importFileInput.click());
+    importFileInput.addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported.habits) || !Array.isArray(imported.moodLogs)) {
+            throw new Error('Format tidak valid');
+          }
+          state = { ...buildDefaultState(), ...imported, geminiApiKey: state.geminiApiKey };
+          saveState();
+          settingsModal.classList.add('hidden');
+          renderApp();
+          showToast('Data berhasil dipulihkan dari JSON.');
+        } catch (err) {
+          showToast('Gagal impor: format file JSON tidak sesuai.');
+        }
+      };
+      reader.readAsText(file);
+      importFileInput.value = '';
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const header = 'Tanggal,Jam,Emosi,Valence,Arousal,Tidur_Menit,Mulai_Tidur,Bangun_Tidur,Catatan\n';
+      const rows = state.moodLogs.map(m =>
+        [m.date, m.time, `"${(m.emotion || '').replace(/"/g, '""')}"`, m.valence, m.arousal, m.sleepMins, m.sleepStart, m.sleepEnd, `"${(m.note || '').replace(/"/g, '""')}"`].join(',')
+      ).join('\n');
+      triggerDownload(`equilibria-logs-${offsetIsoDate(0)}.csv`, header + rows, 'text/csv;charset=utf-8;');
+      showToast('File CSV berhasil diunduh.');
+    });
+
+    document.getElementById('openResetConfirmBtn').addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      confirmResetModal.classList.remove('hidden');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => confirmResetModal.classList.add('hidden'));
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state = buildDefaultState();
+      saveState();
+      aiReplyOverride = '';
+      confirmResetModal.classList.add('hidden');
+      renderApp();
+      showToast('Semua data lokal telah direset.');
+    });
+
+    // --- Navigation & Theme ---
+    navTabs.today.addEventListener('click', () => { currentTab = 'today'; renderApp(); });
+    navTabs.calendar.addEventListener('click', () => { currentTab = 'calendar'; renderApp(); });
+    navTabs.insights.addEventListener('click', () => { currentTab = 'insights'; renderApp(); });
+    document.getElementById('quickCheckinBtn').addEventListener('click', openCheckinModal);
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'obsidian' ? 'alabaster' : 'obsidian';
+      saveState();
+      renderApp();
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    function updateOnlineBadge() {
+      const badge = document.getElementById('offlineBadge');
+      if (badge) badge.classList.toggle('hidden', navigator.onLine !== false);
+    }
+    window.addEventListener('online', updateOnlineBadge);
+    window.addEventListener('offline', updateOnlineBadge);
+    updateOnlineBadge();
+
+    // Init
+    renderApp();
+    if (state.pin) openPinOverlay('unlock');
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
